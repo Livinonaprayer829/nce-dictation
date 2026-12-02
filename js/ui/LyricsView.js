@@ -12,6 +12,17 @@ const MODE_CLASS = {
   blur: 'blur-translation',
 };
 
+const EYE_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">'
+  + '<path d="M2.2 10S5.2 5.2 10 5.2 17.8 10 17.8 10 14.8 14.8 10 14.8 2.2 10 2.2 10Z" '
+  + 'stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+  + '<circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6"/></svg>';
+
+const EYE_OFF_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">'
+  + '<path d="M2.2 10S5.2 5.2 10 5.2 17.8 10 17.8 10 14.8 14.8 10 14.8 2.2 10 2.2 10Z" '
+  + 'stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+  + '<circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6"/>'
+  + '<path d="M4 16.2 16.2 3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
 export class LyricsView {
   /**
    * @param {Object} options
@@ -54,6 +65,7 @@ export class LyricsView {
         return `<div class="lyric-line" data-index="${index}" data-time="${lyric.time}" tabindex="0" role="button" aria-label="播放第 ${index + 1} 句">
             <div class="lyric-text">${escapeHtml(lyric.english)}</div>
             ${chinese}
+            <button class="lyric-reveal-btn" type="button" data-reveal="${index}" aria-pressed="false" aria-label="显示第 ${index + 1} 句翻译" title="显示翻译">${EYE_ICON}</button>
           </div>`;
       })
       .join('');
@@ -109,6 +121,9 @@ export class LyricsView {
     body.classList.toggle(MODE_CLASS.chinese, mode === 'chinese');
     body.classList.toggle(MODE_CLASS.blur, mode === 'blur');
 
+    // 离开模糊模式时，把所有"已揭开"的句子恢复原状
+    if (mode !== 'blur') this.#clearRevealed();
+
     if (!toggleBtn) return;
 
     const labels = {
@@ -133,6 +148,9 @@ export class LyricsView {
     const signal = this.abort.signal;
 
     const activate = (event) => {
+      // 点在"取消模糊"按钮上时交给按钮自己处理，不触发播放
+      if (event.target.closest('.lyric-reveal-btn')) return;
+
       const line = event.target.closest('.lyric-line');
       if (!line) return;
       const index = parseInt(line.dataset.index, 10);
@@ -140,6 +158,30 @@ export class LyricsView {
       if (!Number.isFinite(index) || !Number.isFinite(time)) return;
       this.onActivate?.(index, time);
     };
+
+    const toggleReveal = (event) => {
+      const btn = event.target.closest('.lyric-reveal-btn');
+      if (!btn) return;
+      const line = btn.closest('.lyric-line');
+      if (!line) return;
+
+      event.stopPropagation();
+
+      const revealed = line.classList.contains('revealed');
+      if (revealed) {
+        removeClass(line, 'revealed');
+      } else {
+        addClass(line, 'revealed');
+      }
+
+      const index = parseInt(line.dataset.index, 10);
+      btn.innerHTML = revealed ? EYE_ICON : EYE_OFF_ICON;
+      btn.setAttribute('aria-pressed', revealed ? 'false' : 'true');
+      btn.setAttribute('aria-label', `${revealed ? '显示' : '隐藏'}第 ${index + 1} 句翻译`);
+      btn.title = `${revealed ? '显示' : '隐藏'}翻译`;
+    };
+
+    delegate(this.display, 'click', '.lyric-reveal-btn', toggleReveal, { signal });
 
     delegate(this.display, 'click', '.lyric-line', activate, { signal });
     delegate(this.display, 'click', '.placeholder-retry', () => {
@@ -150,6 +192,18 @@ export class LyricsView {
       event.preventDefault();
       activate(event);
     }, { signal });
+  }
+
+  #clearRevealed() {
+    this.lineEls.forEach((line) => {
+      removeClass(line, 'revealed');
+      const btn = line.querySelector('.lyric-reveal-btn');
+      if (!btn) return;
+      btn.innerHTML = EYE_ICON;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', `显示第 ${parseInt(line.dataset.index, 10) + 1} 句翻译`);
+      btn.title = '显示翻译';
+    });
   }
 
   #shouldScroll(line) {

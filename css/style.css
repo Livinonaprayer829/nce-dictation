@@ -924,12 +924,54 @@ body.blur-translation .lyric-translation,
 body.blur-translation .lyric-text {
   filter: blur(4px);
   opacity: 0.6;
+  transition: filter 0.18s ease, opacity 0.18s ease;
 }
 
-body.blur-translation .lyric-line:hover .lyric-translation,
-body.blur-translation .lyric-line:hover .lyric-text {
+/* 只有点右侧眼睛按钮才揭开；点句子本身始终模糊 */
+body.blur-translation .lyric-line.revealed .lyric-translation,
+body.blur-translation .lyric-line.revealed .lyric-text {
   filter: none;
   opacity: 1;
+}
+
+/* 模糊模式下给右侧按钮留位置 */
+body.blur-translation .lyric-line {
+  padding-right: 36px;
+}
+
+.lyric-reveal-btn {
+  display: none;
+}
+
+body.blur-translation .lyric-reveal-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--paper-2);
+  color: var(--ink-3);
+  cursor: pointer;
+  z-index: 1;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+body.blur-translation .lyric-reveal-btn:hover {
+  border-color: var(--accent-1);
+  color: var(--accent-1);
+}
+
+body.blur-translation .lyric-line.revealed .lyric-reveal-btn {
+  border-color: var(--accent-strong);
+  background: var(--accent-3);
+  color: var(--accent-1);
 }
 
 .placeholder {
@@ -941,6 +983,7 @@ body.blur-translation .lyric-line:hover .lyric-text {
 }
 
 .lyric-line {
+  position: relative;
   padding: 5px 10px;
   border-radius: 12px;
   cursor: pointer;
