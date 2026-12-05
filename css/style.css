@@ -1960,45 +1960,33 @@ body.dark-theme .dictation-answer .extra {
   transform: scale(0.97);
 }
 
-/* ---------- 模糊模式：一键全部收起 ---------- */
-.collapse-all-wrap {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  justify-content: flex-end;
-  height: 0;
-  padding-right: 6px;
-  pointer-events: none;
-}
-
-.collapse-all-wrap[hidden] {
-  display: none;
-}
-
+/* ---------- 模糊模式：一键全部收起（播放器行内，进度条右侧） ---------- */
 .collapse-all-btn {
-  pointer-events: auto;
-  transform: translateY(4px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   padding: 0;
   border: 1px solid var(--accent-strong);
-  border-radius: 9px;
-  background: var(--glass-strong);
-  backdrop-filter: blur(10px);
+  border-radius: 7px;
+  background: var(--accent-3);
   color: var(--accent-1);
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
+.collapse-all-btn[hidden] {
+  display: none;
+}
+
 .collapse-all-btn:hover {
-  background: var(--accent-3);
+  background: var(--accent-1);
+  border-color: var(--accent-1);
+  color: #fff;
 }
 
 .collapse-all-btn:active {
-  transform: translateY(4px) scale(0.94);
+  transform: scale(0.92);
 }

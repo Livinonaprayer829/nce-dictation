@@ -73,7 +73,7 @@ export class ReadingSystem {
       scrollThreshold: CONFIG.UI.LYRIC_SCROLL_THRESHOLD,
       onActivate: (index, time) => this.#onLyricActivate(index, time),
       onRetry: () => this.#bootstrap(),
-      collapseWrap: qs('#collapseAllWrap'),
+      collapseBtn: qs('#collapseAllBtn'),
     });
 
     this.unitView = new UnitView({

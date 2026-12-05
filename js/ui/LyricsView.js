@@ -30,7 +30,7 @@ export class LyricsView {
    * @param {HTMLElement} [options.container]
    * @param {number} [options.scrollThreshold=0.22]
    * @param {(index: number, time: number) => void} [options.onActivate]
-   * @param {HTMLElement} [options.collapseWrap] 「全部恢复模糊」按钮容器
+   * @param {HTMLElement} [options.collapseBtn] 「全部恢复模糊」按钮
    */
   constructor(options) {
     this.display = options.display;
@@ -38,7 +38,7 @@ export class LyricsView {
     this.scrollThreshold = options.scrollThreshold ?? 0.22;
     this.onActivate = options.onActivate;
     this.onRetry = options.onRetry;
-    this.collapseWrap = options.collapseWrap || null;
+    this.collapseBtn = options.collapseBtn || null;
     this.lineEls = [];
     this.activeIndex = -1;
     this.abort = new AbortController();
@@ -190,8 +190,8 @@ export class LyricsView {
 
     delegate(this.display, 'click', '.lyric-reveal-btn', toggleReveal, { signal });
 
-    if (this.collapseWrap) {
-      delegate(this.collapseWrap, 'click', '.collapse-all-btn', (event) => {
+    if (this.collapseBtn) {
+      delegate(this.collapseBtn, 'click', '.collapse-all-btn', (event) => {
         event.stopPropagation();
         this.#clearRevealed();
       }, { signal });
@@ -212,11 +212,11 @@ export class LyricsView {
    * 「全部恢复模糊」按钮只在模糊模式、且确实有句子被揭开时才出现
    */
   syncCollapseBtn() {
-    if (!this.collapseWrap) return;
+    if (!this.collapseBtn) return;
     const isBlur = document.body.classList.contains(MODE_CLASS.blur);
     const lyricsVisible = Boolean(this.display) && !this.display.hidden;
     const anyRevealed = this.lineEls.some((line) => line.classList.contains('revealed'));
-    this.collapseWrap.hidden = !(isBlur && lyricsVisible && anyRevealed);
+    this.collapseBtn.hidden = !(isBlur && lyricsVisible && anyRevealed);
   }
 
   #clearRevealed() {

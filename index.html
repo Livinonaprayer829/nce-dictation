@@ -215,6 +215,13 @@
               </div>
               <span id="duration" class="time-display">0:00</span>
             </div>
+            <button id="collapseAllBtn" class="collapse-all-btn" type="button" aria-label="全部恢复模糊" title="全部恢复模糊" hidden>
+              <svg viewBox="0 0 20 20" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M2.2 10S5.2 5.2 10 5.2 17.8 10 17.8 10 14.8 14.8 10 14.8 2.2 10 2.2 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M4 16.2 16.2 3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </button>
             <button id="speedBtn" class="speed-btn" type="button" title="播放速度">
               <span id="speedText">1.0x</span>
             </button>
@@ -222,15 +229,6 @@
         </section>
 
         <section class="lyrics-container" aria-label="双语歌词区">
-          <div id="collapseAllWrap" class="collapse-all-wrap" hidden>
-            <button id="collapseAllBtn" class="collapse-all-btn" type="button" aria-label="全部恢复模糊" title="全部恢复模糊">
-              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
-                <path d="M2.2 10S5.2 5.2 10 5.2 17.8 10 17.8 10 14.8 14.8 10 14.8 2.2 10 2.2 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                <circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M4 16.2 16.2 3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-              </svg>
-            </button>
-          </div>
           <div id="dictationDisplay" class="dictation-display" hidden></div>
           <div id="lyricsDisplay" class="lyrics-display">
             <p class="placeholder">加载中…</p>
