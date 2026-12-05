@@ -73,6 +73,7 @@ export class ReadingSystem {
       scrollThreshold: CONFIG.UI.LYRIC_SCROLL_THRESHOLD,
       onActivate: (index, time) => this.#onLyricActivate(index, time),
       onRetry: () => this.#bootstrap(),
+      collapseWrap: qs('#collapseAllWrap'),
     });
 
     this.unitView = new UnitView({
@@ -536,6 +537,7 @@ export class ReadingSystem {
     toggleClass(this.dictationBtn, 'active', show);
     this.dictationBtn?.setAttribute('aria-pressed', show ? 'true' : 'false');
     if (this.lyricsDisplay) this.lyricsDisplay.hidden = show;
+    this.lyricsView.syncCollapseBtn();
 
     if (show) {
       // 单句播放由默写视图控制，先关掉循环避免与整课播放互相拉扯

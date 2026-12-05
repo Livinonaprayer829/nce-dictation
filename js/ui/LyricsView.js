@@ -30,6 +30,7 @@ export class LyricsView {
    * @param {HTMLElement} [options.container]
    * @param {number} [options.scrollThreshold=0.22]
    * @param {(index: number, time: number) => void} [options.onActivate]
+   * @param {HTMLElement} [options.collapseWrap] 「全部恢复模糊」按钮容器
    */
   constructor(options) {
     this.display = options.display;
@@ -37,6 +38,7 @@ export class LyricsView {
     this.scrollThreshold = options.scrollThreshold ?? 0.22;
     this.onActivate = options.onActivate;
     this.onRetry = options.onRetry;
+    this.collapseWrap = options.collapseWrap || null;
     this.lineEls = [];
     this.activeIndex = -1;
     this.abort = new AbortController();
@@ -72,6 +74,7 @@ export class LyricsView {
 
     setHTML(this.display, html);
     this.lineEls = qsa('.lyric-line', this.display);
+    this.syncCollapseBtn();
   }
 
   /**
@@ -86,6 +89,7 @@ export class LyricsView {
       ? '<button class="placeholder-retry" type="button">重新加载</button>'
       : '';
     setHTML(this.display, `<p class="placeholder">${escapeHtml(message)}${retry}</p>`);
+    this.syncCollapseBtn();
   }
 
   /**
@@ -123,6 +127,7 @@ export class LyricsView {
 
     // 离开模糊模式时，把所有"已揭开"的句子恢复原状
     if (mode !== 'blur') this.#clearRevealed();
+    this.syncCollapseBtn();
 
     if (!toggleBtn) return;
 
@@ -179,9 +184,18 @@ export class LyricsView {
       btn.setAttribute('aria-pressed', revealed ? 'false' : 'true');
       btn.setAttribute('aria-label', `${revealed ? '显示' : '隐藏'}第 ${index + 1} 句翻译`);
       btn.title = `${revealed ? '显示' : '隐藏'}翻译`;
+
+      this.syncCollapseBtn();
     };
 
     delegate(this.display, 'click', '.lyric-reveal-btn', toggleReveal, { signal });
+
+    if (this.collapseWrap) {
+      delegate(this.collapseWrap, 'click', '.collapse-all-btn', (event) => {
+        event.stopPropagation();
+        this.#clearRevealed();
+      }, { signal });
+    }
 
     delegate(this.display, 'click', '.lyric-line', activate, { signal });
     delegate(this.display, 'click', '.placeholder-retry', () => {
@@ -194,6 +208,17 @@ export class LyricsView {
     }, { signal });
   }
 
+  /**
+   * 「全部恢复模糊」按钮只在模糊模式、且确实有句子被揭开时才出现
+   */
+  syncCollapseBtn() {
+    if (!this.collapseWrap) return;
+    const isBlur = document.body.classList.contains(MODE_CLASS.blur);
+    const lyricsVisible = Boolean(this.display) && !this.display.hidden;
+    const anyRevealed = this.lineEls.some((line) => line.classList.contains('revealed'));
+    this.collapseWrap.hidden = !(isBlur && lyricsVisible && anyRevealed);
+  }
+
   #clearRevealed() {
     this.lineEls.forEach((line) => {
       removeClass(line, 'revealed');
@@ -204,6 +229,8 @@ export class LyricsView {
       btn.setAttribute('aria-label', `显示第 ${parseInt(line.dataset.index, 10) + 1} 句翻译`);
       btn.title = '显示翻译';
     });
+
+    this.syncCollapseBtn();
   }
 
   #shouldScroll(line) {

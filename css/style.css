@@ -1959,3 +1959,46 @@ body.dark-theme .dictation-answer .extra {
 .placeholder-retry:active {
   transform: scale(0.97);
 }
+
+/* ---------- 模糊模式：一键全部收起 ---------- */
+.collapse-all-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  padding-right: 6px;
+  pointer-events: none;
+}
+
+.collapse-all-wrap[hidden] {
+  display: none;
+}
+
+.collapse-all-btn {
+  pointer-events: auto;
+  transform: translateY(4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--accent-strong);
+  border-radius: 9px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(10px);
+  color: var(--accent-1);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.collapse-all-btn:hover {
+  background: var(--accent-3);
+}
+
+.collapse-all-btn:active {
+  transform: translateY(4px) scale(0.94);
+}
