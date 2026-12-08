@@ -534,6 +534,17 @@ export class DictationView {
   }
 
   /**
+   * 句子结构指纹：断句规则变化（如合并碎句）后，旧草稿不再对得上行号
+   */
+  #draftSignature() {
+    const lyrics = this.lyrics || [];
+    if (!lyrics.length) return '0||';
+    const first = lyrics[0]?.english || '';
+    const last = lyrics[lyrics.length - 1]?.english || '';
+    return `${lyrics.length}|${first.slice(0, 24)}|${last.slice(-24)}`;
+  }
+
+  /**
    * 立即快照当前答案，避免切换单元后写到新单元名下
    * @param {boolean} [immediate]
    */
@@ -544,7 +555,10 @@ export class DictationView {
     const answers = this.rows.map((row) => row.input.value);
     clearTimeout(this.saveTimer);
 
-    const write = () => setStorage(key, JSON.stringify(answers));
+    const write = () => setStorage(key, JSON.stringify({
+      sig: this.#draftSignature(),
+      answers,
+    }));
     if (immediate) {
       write();
     } else {
@@ -559,7 +573,14 @@ export class DictationView {
     let answers = [];
     try {
       const raw = getStorage(key);
-      answers = raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : null;
+
+      if (Array.isArray(parsed)) {
+        // 旧格式：只在行数与当前一致时沿用，否则视为过期
+        answers = parsed.length === this.rows.length ? parsed : [];
+      } else if (parsed && parsed.sig === this.#draftSignature() && Array.isArray(parsed.answers)) {
+        answers = parsed.answers;
+      }
     } catch {
       answers = [];
     }

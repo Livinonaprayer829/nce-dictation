@@ -47,6 +47,47 @@ export class LRCParser {
   }
 
   /**
+   * 把按音频停顿切碎的行合并成完整句子（到 . ! ? 为止）
+   * 判据：当前行没有句末标点，且下一行以小写开头，或当前行以逗号等收尾
+   * @param {Array<{time: number, english: string, chinese?: string}>} lyrics
+   * @returns {Array<{time: number, english: string, chinese: string, fullText: string}>}
+   */
+  static mergeSentences(lyrics) {
+    if (!Array.isArray(lyrics) || lyrics.length < 2) return Array.isArray(lyrics) ? lyrics : [];
+
+    const endsSentence = (text) => /[.!?…]["'”’)\]]*\s*$/.test(text || '');
+    const endsSoft = (text) => /[,;:—\-]\s*$/.test(text || '');
+    const startsLower = (text) => /^["'“‘([]*\s*[a-z]/.test(text || '');
+
+    const sentences = [];
+    let current = null;
+
+    for (const line of lyrics) {
+      if (!current) {
+        current = { ...line };
+        continue;
+      }
+
+      const glue = !endsSentence(current.english)
+        && (startsLower(line.english) || endsSoft(current.english));
+
+      if (glue) {
+        current.english = `${current.english} ${line.english}`.replace(/\s+/g, ' ').trim();
+        current.chinese = [current.chinese, line.chinese].filter(Boolean).join('').trim();
+        current.fullText = current.chinese
+          ? `${current.english} | ${current.chinese}`
+          : current.english;
+      } else {
+        sentences.push(current);
+        current = { ...line };
+      }
+    }
+
+    if (current) sentences.push(current);
+    return sentences;
+  }
+
+  /**
    * @param {Array<{time: number}>} lyrics
    * @param {number} currentTime
    * @returns {number}

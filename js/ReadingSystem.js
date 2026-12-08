@@ -273,7 +273,13 @@ export class ReadingSystem {
     try {
       const lrcText = await this.prefetch.loadLrc(unit.lrc, signal);
       if (loadId !== this.unitLoadId) return;
-      this.state.currentLyrics = LRCParser.parse(lrcText, this.config.PLAYER.TIME_OFFSET);
+
+      const parsed = LRCParser.parse(lrcText, this.config.PLAYER.TIME_OFFSET);
+      // 部分课本的 LRC 按朗读停顿切行，这里合并成完整句子（音频/默写/高亮都跟着走）
+      this.state.currentLyrics = this.#shouldMergeSentences()
+        ? LRCParser.mergeSentences(parsed)
+        : parsed;
+
       this.lyricsView.render(this.state.currentLyrics);
       this.dictationView.setLyrics(this.state.currentLyrics);
     } catch (error) {
@@ -394,8 +400,12 @@ export class ReadingSystem {
     }
   }
 
-  #onLyricActivate(index, time) {
-    if (this.state.loopMode === 'one' || this.state.loopMode === 'click') {
+  #shouldMergeSentences() {
+    const books = this.config.SENTENCE_MERGE_BOOKS || [];
+    return books.includes(this.state.bookKey);
+  }
+
+  #onLyricActivate(index, time) {    if (this.state.loopMode === 'one' || this.state.loopMode === 'click') {
       this.state.sentenceLoopIndex = index;
     }
     this.#setHighlight(index);

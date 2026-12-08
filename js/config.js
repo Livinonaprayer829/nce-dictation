@@ -18,6 +18,10 @@ export const CONFIG = {
   TRANSLATION_MODES: ['show', 'english', 'chinese', 'blur'],
   LOOP_MODES: ['off', 'click', 'one', 'list', 'book'],
 
+  // 这些课本的 LRC 按音频停顿切行，需要在解析后合并成完整句子
+  // 以后要处理其他册，把 key 加进来即可（NCE1 / NCE2 / NCE3 / NCE4）
+  SENTENCE_MERGE_BOOKS: ['NCE2'],
+
   PLAYER: {
     MAX_AUDIO_CACHE: 3,
     MAX_LRC_CACHE: 3,
