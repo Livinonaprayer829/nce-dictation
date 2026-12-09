@@ -289,6 +289,14 @@ export class DictationView {
     }, { signal });
 
     // 点整行（按钮以外的区域）打开输入弹窗
+    // mousedown/touchstart 先拦截默认行为，避免行内 input 抢走焦点导致键盘不弹
+    ['mousedown', 'touchstart'].forEach((type) => {
+      delegate(this.display, type, '.dictation-line', (event) => {
+        if (event.target.closest('button')) return;
+        event.preventDefault();
+      }, { signal, passive: false });
+    });
+
     delegate(this.display, 'click', '.dictation-line', (event) => {
       if (event.target.closest('button')) return;
       const line = event.target.closest('.dictation-line');
