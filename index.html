@@ -9,7 +9,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="description" content="新概念英语点读系统，在线课文朗读、单句点读、中英对照，支持课本选择、课程列表、逐句播放与中英对照。" />
   <meta name="robots" content="index,follow,max-image-preview:large" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -278,6 +278,21 @@
     <button class="option-item" type="button" role="menuitemradio" data-value="1.25" aria-checked="false">1.25×</button>
     <button class="option-item" type="button" role="menuitemradio" data-value="1.5" aria-checked="false">1.5×</button>
     <button class="option-item" type="button" role="menuitemradio" data-value="2" aria-checked="false">2.0×</button>
+  </div>
+</div>
+
+<div id="dictationEditor" class="dictation-editor" hidden aria-hidden="true">
+  <div class="dictation-editor-card" role="dialog" aria-modal="true" aria-labelledby="dictationEditorTitle">
+    <div class="dictation-editor-head">
+      <span id="dictationEditorTitle" class="dictation-editor-title">第 1 句</span>
+      <button id="dictationEditorClose" class="dictation-editor-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <textarea id="dictationEditorInput" class="dictation-editor-input" rows="3" placeholder="听写这一句…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="听写内容"></textarea>
+    <div class="dictation-editor-actions">
+      <button id="dictationEditorPlay" class="dictation-editor-btn" type="button">播放这一句</button>
+      <button id="dictationEditorCheck" class="dictation-editor-btn primary" type="button">检查</button>
+    </div>
+    <div id="dictationEditorResult" class="dictation-editor-result" hidden></div>
   </div>
 </div>
 

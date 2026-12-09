@@ -3,7 +3,7 @@
  * @module ui/DictationView
  */
 
-import { delegate, setHTML } from '../utils/dom.js';
+import { delegate, on, setHTML, setText } from '../utils/dom.js';
 import { escapeHtml } from '../utils/escape.js';
 import { getStorage, setStorage } from '../utils/storage.js';
 
@@ -28,6 +28,11 @@ const RESET_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" 
  * @param {string} text
  * @returns {Array<{raw: string, key: string}>}
  */
+/** 把多行输入压成单行，用于行内预览与比对 */
+function normalizeAnswer(text) {
+  return String(text || '').replace(/\s*\n\s*/g, ' ').trim();
+}
+
 function tokenize(text) {
   return String(text || '')
     .replace(/['’‘`´"“”]/g, '')
@@ -105,6 +110,16 @@ export class DictationView {
     this.countEl = null;
     this.visible = false;
 
+    this.editor = document.querySelector('#dictationEditor');
+    this.editorInput = document.querySelector('#dictationEditorInput');
+    this.editorTitle = document.querySelector('#dictationEditorTitle');
+    this.editorPlay = document.querySelector('#dictationEditorPlay');
+    this.editorCheck = document.querySelector('#dictationEditorCheck');
+    this.editorClose = document.querySelector('#dictationEditorClose');
+    this.editorResult = document.querySelector('#dictationEditorResult');
+    this.editorIndex = -1;
+    this.editorCaret = null;
+
     this.clipEnd = null;
     this.clipIndex = -1;
     this.clipToken = 0;
@@ -122,7 +137,10 @@ export class DictationView {
     this.visible = Boolean(show);
     if (!this.display) return;
     this.display.hidden = !this.visible;
-    if (!this.visible) this.stopClip();
+    if (!this.visible) {
+      this.stopClip();
+      this.#closeEditor();
+    }
   }
 
   /**
@@ -131,6 +149,7 @@ export class DictationView {
   setLyrics(lyrics) {
     this.lyrics = Array.isArray(lyrics) ? lyrics : [];
     this.stopClip();
+    this.#closeEditor();
     this.#render();
     this.#loadDraft();
   }
@@ -183,6 +202,7 @@ export class DictationView {
   reset() {
     this.stopClip();
     this.rows.forEach((row) => {
+      row.raw = '';
       row.input.value = '';
       row.answer.hidden = true;
       row.answer.innerHTML = '';
@@ -204,6 +224,7 @@ export class DictationView {
 
     if (this.clipIndex === index) this.stopClip();
 
+    row.raw = '';
     row.input.value = '';
     row.answer.hidden = true;
     row.answer.innerHTML = '';
@@ -266,6 +287,17 @@ export class DictationView {
       const index = parseInt(btn.dataset.resetRow, 10);
       if (Number.isFinite(index)) this.resetRow(index);
     }, { signal });
+
+    // 点整行（按钮以外的区域）打开输入弹窗
+    delegate(this.display, 'click', '.dictation-line', (event) => {
+      if (event.target.closest('button')) return;
+      const line = event.target.closest('.dictation-line');
+      if (!line) return;
+      const index = parseInt(line.dataset.index, 10);
+      if (Number.isFinite(index)) this.#openEditor(index);
+    }, { signal });
+
+    this.#bindEditor(signal);
 
     delegate(this.display, 'input', '.dictation-input', (event) => {
       // 只撤销这一行的判定，其他行已核对的结果保持不动
@@ -370,6 +402,10 @@ export class DictationView {
     input.autocapitalize = 'off';
     input.spellcheck = false;
     input.setAttribute('aria-label', `第 ${index + 1} 句听写输入`);
+    // 行内只做截断预览，真正的输入在弹窗里完成
+    input.readOnly = true;
+    input.classList.add('is-preview');
+    input.title = '点这一行开始听写';
 
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
@@ -395,7 +431,7 @@ export class DictationView {
     inputRow.append(input, checkBtn, resetBtn);
     body.append(inputRow, answer);
     row.append(no, playBtn, body);
-    this.rows.push({ el: row, input, answer, playBtn, checkBtn, resetBtn });
+    this.rows.push({ el: row, input, answer, playBtn, checkBtn, resetBtn, raw: '' });
     return row;
   }
 
@@ -436,6 +472,142 @@ export class DictationView {
    * 撤销单行的判定（改动输入后调用），不影响其他行
    * @param {number} index
    */
+  #bindEditor(signal) {
+    if (!this.editor || !this.editorInput) return;
+
+    on(this.editorInput, 'input', () => this.#syncEditorToRow(), { signal });
+
+    on(this.editorInput, 'keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        this.#checkFromEditor();
+      }
+    }, { signal });
+
+    // 播放 / 检查不抢焦点：拦下 mousedown 与 touchstart，光标与键盘保持原样
+    [this.editorPlay, this.editorCheck].forEach((btn) => {
+      if (!btn) return;
+      on(btn, 'mousedown', (event) => {
+        this.#captureCaret();
+        event.preventDefault();
+      }, { signal });
+      on(btn, 'touchstart', (event) => {
+        this.#captureCaret();
+        event.preventDefault();
+      }, { signal, passive: false });
+    });
+
+    on(this.editorPlay, 'click', () => {
+      if (this.editorIndex < 0) return;
+      this.#playClip(this.editorIndex);
+      this.#restoreCaret();
+    }, { signal });
+
+    on(this.editorCheck, 'click', () => this.#checkFromEditor(), { signal });
+    on(this.editorClose, 'click', () => this.#closeEditor(), { signal });
+
+    on(this.editor, 'click', (event) => {
+      if (event.target === this.editor) this.#closeEditor();
+    }, { signal });
+
+    on(document, 'keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!this.editor || !this.editor.classList.contains('open')) return;
+      this.#closeEditor();
+    }, { signal });
+  }
+
+  /**
+   * 打开某一行的输入弹窗
+   * @param {number} index
+   */
+  #openEditor(index) {
+    const row = this.rows[index];
+    if (!this.editor || !this.editorInput || !row) return;
+
+    this.editorIndex = index;
+    setText(this.editorTitle, `第 ${index + 1} 句 / 共 ${this.rows.length} 句`);
+    this.editorInput.value = row.raw || row.input.value;
+    this.editorResult.hidden = true;
+    this.editorResult.innerHTML = '';
+    this.editorResult.classList.remove('ok');
+    this.editor.hidden = false;
+    this.editor.setAttribute('aria-hidden', 'false');
+
+    // 立刻挂上 open 并强制一次重排触发过渡（不用 rAF：后台标签页里 rAF 会被冻结）
+    void this.editor.offsetWidth;
+    this.editor.classList.add('open');
+
+    this.editorInput.focus();
+    const end = this.editorInput.value.length;
+    this.editorInput.setSelectionRange(end, end);
+  }
+
+  #closeEditor() {
+    if (!this.editor) return;
+    if (this.editorIndex >= 0) this.#syncEditorToRow();
+    this.editorIndex = -1;
+    this.editor.classList.remove('open');
+    this.editor.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      if (this.editor && !this.editor.classList.contains('open')) this.editor.hidden = true;
+    }, 220);
+  }
+
+  #syncEditorToRow() {
+    const row = this.rows[this.editorIndex];
+    if (!row || !this.editorInput) return;
+
+    const value = this.editorInput.value;
+    if (row.raw === value) return;
+
+    row.raw = value;
+    row.input.value = normalizeAnswer(value);
+    if (row.el.classList.contains('correct') || row.el.classList.contains('wrong')) {
+      this.#clearRow(this.editorIndex);
+    }
+    this.#scheduleSave();
+  }
+
+  #checkFromEditor() {
+    const index = this.editorIndex;
+    const row = this.rows[index];
+    if (!row) return;
+
+    this.#syncEditorToRow();
+    this.checkOne(index);
+
+    const ok = row.el.classList.contains('correct');
+    this.editorResult.hidden = false;
+    this.editorResult.classList.toggle('ok', ok);
+    this.editorResult.innerHTML = ok ? '✓ 正确' : row.answer.innerHTML;
+    this.#restoreCaret();
+  }
+
+  #captureCaret() {
+    if (!this.editorInput) return;
+    const len = this.editorInput.value.length;
+    this.editorCaret = {
+      start: this.editorInput.selectionStart ?? len,
+      end: this.editorInput.selectionEnd ?? len,
+    };
+  }
+
+  /** 焦点被按钮带走时，重新聚焦并还原光标位置 */
+  #restoreCaret() {
+    if (!this.editorInput) return;
+    if (document.activeElement === this.editorInput) return;
+
+    this.editorInput.focus();
+    const len = this.editorInput.value.length;
+    const caret = this.editorCaret || { start: len, end: len };
+    try {
+      this.editorInput.setSelectionRange(caret.start, caret.end);
+    } catch {
+      /* 忽略非法选区 */
+    }
+  }
+
   #clearRow(index) {
     const row = this.rows[index];
     if (!row) return;
@@ -552,7 +724,7 @@ export class DictationView {
     const key = this.#storageKey();
     if (!key) return;
 
-    const answers = this.rows.map((row) => row.input.value);
+    const answers = this.rows.map((row) => row.raw || row.input.value);
     clearTimeout(this.saveTimer);
 
     const write = () => setStorage(key, JSON.stringify({
@@ -587,7 +759,9 @@ export class DictationView {
     if (!Array.isArray(answers)) return;
 
     this.rows.forEach((row, index) => {
-      if (typeof answers[index] === 'string') row.input.value = answers[index];
+      if (typeof answers[index] !== 'string') return;
+      row.raw = answers[index];
+      row.input.value = normalizeAnswer(answers[index]);
     });
   }
 }
