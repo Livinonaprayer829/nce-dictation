@@ -289,13 +289,12 @@ export class DictationView {
     }, { signal });
 
     // 点整行（按钮以外的区域）打开输入弹窗
-    // mousedown/touchstart 先拦截默认行为，避免行内 input 抢走焦点导致键盘不弹
-    ['mousedown', 'touchstart'].forEach((type) => {
-      delegate(this.display, type, '.dictation-line', (event) => {
-        if (event.target.closest('button')) return;
-        event.preventDefault();
-      }, { signal, passive: false });
-    });
+    // 只在鼠标按下时拦默认行为，避免桌面端行内 input 抢焦点；
+    // 触摸端绝不能拦 touchstart —— 那会连带取消后续 click，导致点不动
+    delegate(this.display, 'mousedown', '.dictation-line', (event) => {
+      if (event.target.closest('button')) return;
+      event.preventDefault();
+    }, { signal });
 
     delegate(this.display, 'click', '.dictation-line', (event) => {
       if (event.target.closest('button')) return;
@@ -492,17 +491,15 @@ export class DictationView {
       }
     }, { signal });
 
-    // 播放 / 检查不抢焦点：拦下 mousedown 与 touchstart，光标与键盘保持原样
+    // 播放 / 检查不抢焦点：桌面拦 mousedown；
+    // 触摸端不能拦 touchstart（会取消 click），靠 click 后的 #restoreCaret() 回补焦点
     [this.editorPlay, this.editorCheck].forEach((btn) => {
       if (!btn) return;
       on(btn, 'mousedown', (event) => {
         this.#captureCaret();
         event.preventDefault();
       }, { signal });
-      on(btn, 'touchstart', (event) => {
-        this.#captureCaret();
-        event.preventDefault();
-      }, { signal, passive: false });
+      on(btn, 'touchstart', (event) => this.#captureCaret(), { signal, passive: true });
     });
 
     on(this.editorPlay, 'click', () => {
